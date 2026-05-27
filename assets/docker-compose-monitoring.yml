@@ -1,0 +1,66 @@
+version: "3.8"
+
+# 流处理管道一键监控栈
+# 用法: docker compose -f docker-compose-monitoring.yml up -d
+# 访问:
+#   Prometheus: http://localhost:9090
+#   Grafana:    http://localhost:3000 (admin/admin)
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:latest
+    command:
+      - '--kafka.server=kafka:9092'
+    ports:
+      - "9308:9308"
+    # 如果用户的 Kafka 不在同一个 compose 中，取消注释下面的 external_links
+    # external_links:
+    #   - kafka
+    # 或者用 extra_hosts 指向宿主机
+    # extra_hosts:
+    #   - "kafka:host-gateway"
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    environment:
+      - REDIS_ADDR=redis://redis:6379
+    ports:
+      - "9121:9121"
+    # 如果用户的 Redis 不在同一个 compose 中，取消注释下面的 external_links
+    # external_links:
+    #   - redis
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

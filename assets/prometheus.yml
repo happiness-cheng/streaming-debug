@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Kafka 指标（通过 kafka-exporter）
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka-exporter:9308']
+
+  # Redis 指标（通过 redis-exporter）
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # ClickHouse 指标（内置 /metrics 端点，端口 9363）
+  - job_name: 'clickhouse'
+    static_configs:
+      - targets: ['clickhouse:9363']
+
+  # 用户业务应用（需要用户自行配置）
+  # 取消注释并修改 target 为你的应用 Prometheus 端点
+  # - job_name: 'collector'
+  #   static_configs:
+  #     - targets: ['host.docker.internal:9090']
+  #
+  # - job_name: 'engine'
+  #   static_configs:
+  #     - targets: ['host.docker.internal:9091']
